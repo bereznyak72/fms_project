@@ -1,11 +1,11 @@
 import sys
+
 from PyQt6.QtWidgets import QApplication
-from database.connection import init_db
+
 from ui.main_window import MainWindow
 
 
 def main():
-    init_db()
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     window = MainWindow()

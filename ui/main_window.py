@@ -1,12 +1,22 @@
-from PyQt6.QtWidgets import (
-    QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QPushButton, QStackedWidget, QComboBox, QDateEdit,
-    QTextEdit, QMessageBox, QFrame
-)
-from PyQt6.QtCore import Qt, QDate
-from PyQt6.QtGui import QFont
 from datetime import date
-from services.services import QuestionnaireService, RoadMapService
+
+from PyQt6.QtCore import QDate, Qt
+from PyQt6.QtGui import QFont
+from PyQt6.QtWidgets import (
+    QComboBox,
+    QDateEdit,
+    QHBoxLayout,
+    QLabel,
+    QMainWindow,
+    QMessageBox,
+    QPushButton,
+    QStackedWidget,
+    QTextEdit,
+    QVBoxLayout,
+    QWidget,
+)
+
+from services.roadmap_service import RoadMapService
 
 
 class MainWindow(QMainWindow):
@@ -22,9 +32,7 @@ class MainWindow(QMainWindow):
                 border-radius: 8px; font-size: 14px; font-weight: bold; border: none;
             }
             QPushButton:hover { background-color: #3d5a80; }
-            QPushButton#backBtn {
-                background-color: #6c757d;
-            }
+            QPushButton#backBtn { background-color: #6c757d; }
             QPushButton#backBtn:hover { background-color: #5a6268; }
             QPushButton#primaryBtn { background-color: #2ecc71; }
             QPushButton#primaryBtn:hover { background-color: #27ae60; }
@@ -40,14 +48,13 @@ class MainWindow(QMainWindow):
 
         self.stack = QStackedWidget()
         self.setCentralWidget(self.stack)
-
-        self.q_service = QuestionnaireService()
-        self.r_service = RoadMapService()
+        self.service = RoadMapService()
+        self.last_status = None
+        self.last_date = None
 
         self._build_menu()
         self._build_questionnaire()
         self._build_roadmap()
-
         self.stack.setCurrentIndex(0)
 
     def _build_menu(self):
@@ -72,7 +79,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(btn1)
 
         btn2 = QPushButton("Получить дорожную карту")
-        btn2.clicked.connect(lambda: self.stack.setCurrentIndex(2))
+        btn2.clicked.connect(self._go_to_roadmap)
         layout.addWidget(btn2)
 
         page.setLayout(layout)
@@ -137,11 +144,6 @@ class MainWindow(QMainWindow):
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(title)
 
-        btn = QPushButton("Сформировать по последней анкете")
-        btn.setObjectName("primaryBtn")
-        btn.clicked.connect(self._generate_roadmap)
-        layout.addWidget(btn)
-
         self.result = QTextEdit()
         self.result.setReadOnly(True)
         self.result.setPlaceholderText("Здесь появится дорожная карта...")
@@ -153,45 +155,47 @@ class MainWindow(QMainWindow):
     def _submit_questionnaire(self):
         status = self.status_combo.currentText()
         arrival = self.date_edit.date().toPyDate()
-        try:
-            self.q_service.submit(status, arrival)
-            QMessageBox.information(
-                self, "Успех",
-                "Анкета успешно сохранена.\nТеперь можно получить дорожную карту."
-            )
-            self.stack.setCurrentIndex(0)
-        except ValueError as e:
-            QMessageBox.warning(self, "Ошибка ввода", str(e))
-        except Exception as e:
-            QMessageBox.critical(self, "Ошибка", f"Не удалось сохранить анкету:\n{e}")
+        if arrival.year < 2000 or arrival.year > 2100:
+            QMessageBox.warning(self, "Ошибка", "Укажите корректный год (2000–2100)")
+            return
+        self.last_status = status
+        self.last_date = arrival
+        QMessageBox.information(
+            self, "Успех", "Данные приняты.\nТеперь можно получить дорожную карту."
+        )
+        self.stack.setCurrentIndex(0)
+
+    def _go_to_roadmap(self):
+        if not self.last_status or not self.last_date:
+            QMessageBox.warning(self, "Внимание", "Сначала заполните анкету")
+            return
+        self.stack.setCurrentIndex(2)
+        self._generate_roadmap()
 
     def _generate_roadmap(self):
+        if not self.last_status or not self.last_date:
+            QMessageBox.warning(self, "Внимание", "Сначала заполните анкету")
+            return
         try:
-            roadmap = self.r_service.create_for_last_questionnaire()
-            if not roadmap or not roadmap.elements:
-                raise ValueError("Не удалось сформировать элементы дорожной карты")
-
+            elements = self.service.create_roadmap(self.last_status, self.last_date)
             today = date.today()
             text = "Дорожная карта сформирована:\n\n"
             overdue_count = 0
-
-            for i, el in enumerate(roadmap.elements, 1):
-                status = ""
-                if el.deadline < today:
-                    status = "  ⚠️ ПРОСРОЧЕНО"
+            for i, el in enumerate(elements, 1):
+                status_mark = ""
+                if el["deadline"] < today:
+                    status_mark = "  ⚠️ ПРОСРОЧЕНО"
                     overdue_count += 1
-                elif el.deadline == today:
-                    status = "  ⚠️ Срок сегодня"
-                text += f"{i}. {el.content}\n"
-                text += f"   Срок: до {el.deadline.strftime('%d.%m.%Y')}{status}\n\n"
-
+                elif el["deadline"] == today:
+                    status_mark = "  ⚠️ Срок сегодня"
+                text += f"{i}. {el['content']}\n"
+                text += f"   Срок: до {el['deadline'].strftime('%d.%m.%Y')}{status_mark}\n\n"
             if overdue_count:
-                text += f"\nВнимание: {overdue_count} пункт(ов) просрочено. Необходимо срочно выполнить действия."
-
+                text += f"\nВнимание: {overdue_count} пункт(ов) просрочено."
             self.result.setText(text)
         except ValueError as e:
-            QMessageBox.warning(self, "Невозможно сформировать", str(e))
+            QMessageBox.warning(self, "Ошибка", str(e))
             self.result.clear()
         except Exception as e:
-            QMessageBox.critical(self, "Ошибка", f"Произошла ошибка при формировании карты:\n{e}")
+            QMessageBox.critical(self, "Ошибка", f"Не удалось сформировать карту:\n{e}")
             self.result.clear()
