@@ -7,15 +7,7 @@ class RoadMapService:
     def __init__(self):
         self.points_repo = PointsRepository()
 
-    def create_roadmap(self, status: str, arrival_date):
-        tags = []
-        if "участник" in status.lower():
-            tags.append("участник")
-        if "член семьи" in status.lower() or "член_семьи" in status.lower():
-            tags.append("член_семьи")
-        if not tags:
-            tags = ["участник"]
-
+    def create_roadmap(self, tags: list[str], arrival_date):
         points = self.points_repo.get_by_tags(tags)
         if not points:
             raise ValueError("Нет подходящих пунктов для выбранного статуса")
