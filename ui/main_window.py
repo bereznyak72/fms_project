@@ -1,12 +1,14 @@
 from PyQt6.QtWidgets import (
     QMainWindow,
-    QStackedWidget,
     QMessageBox,
+    QStackedWidget,
 )
 
 from services.questionnaire_service import QuestionnaireService
+from ui.questionnaires_pages.questionnaire_recommendation_page import (
+    QuestionnaireRecommedationPage,
+)
 from ui.questionnaires_pages.questionnaire_roadmap_page import QuestionnaireRoadMapPage
-from ui.questionnaires_pages.questionnaire_recommendation_page import QuestionnaireRecommedationPage
 from ui.roadmap import RoadmapPage
 
 
@@ -14,9 +16,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
 
-        self.setWindowTitle(
-            "ФМС Программа переселения соотечественников"
-        )
+        self.setWindowTitle("ФМС Программа переселения соотечественников")
         self.resize(680, 520)
 
         self.setStyleSheet("""
@@ -97,20 +97,14 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.questionnaire_recommendation_page)
         self.stack.addWidget(self.roadmap_page)
 
-        self.questionnaire_roadmap_page.submitted.connect(
-            self._handle_submission
-        )
+        self.questionnaire_roadmap_page.submitted.connect(self._handle_submission)
 
         self.questionnaire_recommendation_page.back_requested.connect(
-            lambda: self.stack.setCurrentWidget(
-                self.questionnaire_roadmap_page
-            )
+            lambda: self.stack.setCurrentWidget(self.questionnaire_roadmap_page)
         )
 
         self.roadmap_page.back_requested.connect(
-            lambda: self.stack.setCurrentWidget(
-                self.questionnaire_roadmap_page
-            )
+            lambda: self.stack.setCurrentWidget(self.questionnaire_roadmap_page)
         )
 
         self.stack.setCurrentWidget(self.questionnaire_roadmap_page)

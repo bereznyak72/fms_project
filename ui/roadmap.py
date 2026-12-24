@@ -1,17 +1,16 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
-    QWidget,
-    QVBoxLayout,
     QHBoxLayout,
     QLabel,
     QPushButton,
     QTextEdit,
+    QVBoxLayout,
+    QWidget,
 )
 
 
 class RoadmapPage(QWidget):
-
     back_requested = pyqtSignal()
 
     def __init__(self):
@@ -38,9 +37,7 @@ class RoadmapPage(QWidget):
 
         self.result = QTextEdit()
         self.result.setReadOnly(True)
-        self.result.setPlaceholderText(
-            "Здесь появится дорожная карта..."
-        )
+        self.result.setPlaceholderText("Здесь появится дорожная карта...")
         layout.addWidget(self.result)
 
         self.setLayout(layout)

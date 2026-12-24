@@ -1,14 +1,15 @@
 from PyQt6.QtCore import QDate, Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (
-    QWidget,
-    QVBoxLayout,
-    QLabel,
     QComboBox,
     QDateEdit,
-    QPushButton,
+    QLabel,
     QMessageBox,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
 )
+
 
 class QuestionnaireRoadMapPage(QWidget):
     submitted = pyqtSignal(list, object)
@@ -29,8 +30,12 @@ class QuestionnaireRoadMapPage(QWidget):
 
         self.status_combo = QComboBox()
         self.status_combo.addItem("Не участник", None)
-        self.status_combo.addItem("Участник программы", "участник_программы_переселения")
-        self.status_combo.addItem("Член семьи участника", "член_семьи_программы_переселения")
+        self.status_combo.addItem(
+            "Участник программы", "участник_программы_переселения"
+        )
+        self.status_combo.addItem(
+            "Член семьи участника", "член_семьи_программы_переселения"
+        )
         layout.addWidget(self.status_combo)
 
         layout.addWidget(QLabel("Дата прибытия в место проживания:"))
@@ -55,10 +60,6 @@ class QuestionnaireRoadMapPage(QWidget):
         arrival = self.date_edit.date().toPyDate()
 
         if arrival.year < 2000 or arrival.year > 2100:
-            QMessageBox.warning(
-                self,
-                "Ошибка",
-                "Укажите корректный год (2000–2100)"
-            )
+            QMessageBox.warning(self, "Ошибка", "Укажите корректный год (2000–2100)")
             return
         self.submitted.emit(tags, arrival)

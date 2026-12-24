@@ -11,7 +11,6 @@ class RoadmapResult:
 
 
 class QuestionnaireService:
-
     def __init__(self):
         self.service = RoadMapService()
 
@@ -26,7 +25,7 @@ class QuestionnaireService:
                     "участия в государственных программах.\n\n"
                     "Специалисты смогут проконсультировать вас "
                     "по необходимым документам и дальнейшим действиям."
-                )
+                ),
             )
         elements = self.service.create_roadmap(tags, arrival)
 
@@ -46,17 +45,9 @@ class QuestionnaireService:
 
             text += f"{i}. {el['content']}\n"
             text += (
-                f"   Срок: до "
-                f"{el['deadline'].strftime('%d.%m.%Y')}"
-                f"{status_mark}\n\n"
+                f"   Срок: до {el['deadline'].strftime('%d.%m.%Y')}{status_mark}\n\n"
             )
 
         if overdue_count:
-            text += (
-                f"\nВнимание: {overdue_count} "
-                f"пункт(ов) просрочено."
-            )
-        return RoadmapResult(
-            destination="roadmap",
-            text=text
-        )
+            text += f"\nВнимание: {overdue_count} пункт(ов) просрочено."
+        return RoadmapResult(destination="roadmap", text=text)
